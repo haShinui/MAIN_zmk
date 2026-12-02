@@ -100,6 +100,23 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_battery_status, struct battery_status_state,
                             battery_status_update_cb, battery_status_get_state);
 
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_battery_state_changed);
+
+#if IS_ENABLED(CONFIG_NICE_VIEW_GEM_BATTERY_VOLTAGE)
+/* ZMK only reports battery changes when the percent changes: redraw the voltage regularly */
+static void battery_refresh_handler(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(battery_refresh_work, battery_refresh_handler);
+
+static void battery_refresh_handler(struct k_work *work) {
+    struct battery_status_state state = {
+        .level = zmk_battery_state_of_charge(),
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+        .usb_present = zmk_usb_is_powered(),
+#endif
+    };
+    battery_status_update_cb(state);
+    k_work_schedule_for_queue(zmk_display_work_q(), &battery_refresh_work, K_SECONDS(30));
+}
+#endif
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 #endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
@@ -220,6 +237,9 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
 
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();
+#if IS_ENABLED(CONFIG_NICE_VIEW_GEM_BATTERY_VOLTAGE)
+    k_work_schedule_for_queue(zmk_display_work_q(), &battery_refresh_work, K_SECONDS(5));
+#endif
     widget_layer_status_init();
     widget_output_status_init();
     widget_wpm_status_init();

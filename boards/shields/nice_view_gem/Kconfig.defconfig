@@ -35,6 +35,10 @@ config NICE_VIEW_GEM_WPM_FIXED_RANGE_MAX
     int "Fixed range maximum for WPM gauge/chart"
     default 100
 
+config NICE_VIEW_GEM_BATTERY_VOLTAGE
+    bool "Show measured battery voltage (e.g. 3.99V) instead of percent, refreshed every 30 s"
+    default n
+
 config NICE_VIEW_GEM_ANIMATION
     bool "Enable animation on peripheral"
     default y

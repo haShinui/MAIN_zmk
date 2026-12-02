@@ -63,6 +63,15 @@ void draw_output_status(lv_obj_t *canvas, const struct status_state *state) {
             draw_ble_unbonded(canvas);
         }
         break;
+
+    default:
+        /* ZMK main: no output ready (BLE profile not connected, no USB) */
+        if (state->active_profile_bonded) {
+            draw_ble_disconnected(canvas);
+        } else {
+            draw_ble_unbonded(canvas);
+        }
+        break;
     }
 #else
     if (state->connected) {
